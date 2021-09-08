@@ -1,0 +1,33 @@
+#relevant tutorial: https://chipyard.readthedocs.io/en/latest/Chipyard-Basics/Initial-Repo-Setup.html
+
+# install dependencies for chipyard under ubuntu [chipyard-deps.sh](scripts/chipyard-deps.sh)
+./chipyard-deps.sh
+
+git clone https://github.com/ucb-bar/chipyard.git
+cd chipyard
+# initialize submodules 
+./scripts/init-submodules-no-riscv-tools.sh
+# install risc-v toolchain
+./scripts/build-toolchains.sh
+
+# generate the default Rocket SoC in debug (waveform) mode
+cd sims/verilator
+make debug
+# a bit more elaborate:
+
+
+# setting up intellij:
+* file -> new project from existing source -> select build.sbt in chipyard dir -> sbt
+  -> use sbt for: project reload
+  -> use sbt for: build
+  -> to work around sbt.workspace issue pass  -Dsbt.sourcemode=true -Dsbt.workspace=/home/david/git/chipyard/tools to VM params - adjusted to you chipyard path
+![intellij](images/intellij.png)
+# now hopefully intellij should index things properly
+
+# use gtkwave (waveform viewer) to debug!
+sudo apt install gtkwave
+# to get disassembly in gtkwave:
+![waveform](images/waveform-dasm.png)
+The magical solution is data format -> translation filter process - there you can provide gtkw-dasm, the binary that reads lines from stdin and outputs translations
+[This](https://github.com/davidmetz/riscv-isa-sim/tree/gtkw-dasm) is the modfied spike-dasm version I am using.
+Once everything is set up nicely gtkw can save that profile
