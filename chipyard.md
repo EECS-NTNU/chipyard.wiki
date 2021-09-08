@@ -11,9 +11,14 @@ cd chipyard
 ./scripts/build-toolchains.sh
 
 # generate the default Rocket SoC in debug (waveform) mode
+source ~/git/chipyard/env.sh
 cd sims/verilator
 make debug
 # a bit more elaborate:
+# run tests for RocketConfig:
+make -j6 run-fast CONFIG=RocketConfig
+# run binary test.elf (needs to be provided...)
+make -j6 run-binary-debug BINARY=test.elf CONFIG=RocketConfig
 
 
 # setting up intellij:
