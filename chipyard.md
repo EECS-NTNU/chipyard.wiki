@@ -33,6 +33,7 @@ make -j6 run-binary-debug BINARY=test.elf CONFIG=RocketConfig
 sudo apt install gtkwave
 # to get disassembly in gtkwave:
 ![waveform](images/waveform-dasm.png)
-The magical solution is data format -> translation filter process - there you can provide gtkw-dasm, the binary that reads lines from stdin and outputs translations
+
+The magical solution is data format -> translation filter process - there you can provide gtkw-dasm, the binary that reads lines from stdin and outputs translations.
 [This](https://github.com/davidmetz/riscv-isa-sim/tree/gtkw-dasm) is the modfied spike-dasm version I am using.
 Once everything is set up nicely gtkw can save that profile
