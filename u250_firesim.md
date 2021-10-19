@@ -72,18 +72,24 @@ git checkout origin/u250
 
 # build host driver (u250-driver) and bitstream (fpga) for design
 ```
+source /cluster/projects/itea_lille-ie-idi/env/xilinx.sh
+source /cluster/projects/itea_lille-ie-idi/env/xrt.sh
 cd ~/git/chipyard
 source env.sh
 cd sims/firesim
 source env.sh
 cd sim
 make u250-driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem
+# add TARGET_CONFIG= to select a different design and PLATFORM_CONFIG=BaseF1Config1Mem_F50MHz for 50MHz clock
+make u250-driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem_F50MHz TARGET_CONFIG=FireSimLargeBoomConfig_chipyard.MegaBoomConfig
 ```
 
 # when switching from xilinx xrt shell for card with pcie id af:
+* might always require hard reboot because of BAR config change https://stackoverflow.com/a/64254086
 ```
 # unload xilinx driver
-sudo modprobe -r xclmgmt
+sudo rmmod xclmgmt
+sudo rmmod xocl
 # remove second physical function (.1)
 echo 1 | sudo tee /sys/bus/pci/devices/0000\:af\:00.1/remove > /dev/null
 ```
@@ -98,7 +104,9 @@ sudo /cluster/projects/itea_lille-ie-idi/opt/Xilinx/Vivado/2021.1/bin/hw_server
 ```
 cd ~/jtag
 ./setup_device.sh af:00.0
-# don't press c until things in terminal 3 are completed.
+```
+don't press c until things in terminal 3 are completed.
+```
 # allow non-root access to pcie bar and xdma (needs to be done after flashing)
 sudo chmod 666 /sys/bus/pci/devices/0000\:af\:00.0/resource0
 sudo chmod 666 /dev/xdma*
@@ -148,6 +156,12 @@ sudo modprobe xdma
 * https://support.xilinx.com/s/article/71757?language=en_US
 
 ## server/pcie-id/device-id mapping
+|  server  | pcie-id |  jtag-id   |
+|----------|:-------:|------------|
+|idun-06-05|    d8   |213304099003|
+|idun-06-05|    af   |21330409B00K|
+|idun-06-06|    d8   |21330409F03L|
+|idun-06-06|    af   |21330409F028|
 ```
 [davidcme@idun-06-05 git]$ sudo /opt/xilinx/xrt/bin/xbmgmt examine -d 0000:d8:00.0
 
@@ -200,6 +214,7 @@ rm -rf ~/.sbt
 java -Xmx8G -Xss8M -XX:MaxPermSize=256M -Djava.io.tmpdir=/cluster/home/davidcme/git/chipyard/.java_tmp -jar /cluster/home/davidcme/git/chipyard/generators/rocket-chip/sbt-launch.jar -Dsbt.sourcemode=true -Dsbt.workspace=/cluster/home/davidcme/git/chipyard/tools -Dscala.concurrent.context.maxThreads=1 clean
 ```
 
-## TODO:
+# TODO:
 * riscv-tools and verilator shared?
 * locale?
+* non-sudo flashing?
