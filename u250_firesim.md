@@ -1,0 +1,131 @@
+cd git
+
+# install Xilinx XDMA driver - *only once per machine*
+git clone https://github.com/Xilinx/dma_ip_drivers
+cd dma_ip_drivers/XDMA/linux-kernel/
+cd xdma/
+sudo make install
+sudo modprobe xdma
+modinfo xdma
+cd ..
+
+# Chipyard dependencies for Centos 8 - *only once per machine*
+sudo yum groupinstall -y "Development tools"
+sudo yum install -y gmp-devel mpfr-devel libmpc-devel zlib-devel vim git java java-devel
+
+## Install SBT https://www.scala-sbt.org/release/docs/Installing-sbt-on-Linux.html#Red+Hat+Enterprise+Linux+and+other+RPM-based+distributions
+## sudo rm -f /etc/yum.repos.d/bintray-rpm.repo
+## Use rm above if sbt installed from bintray before.
+curl -L https://www.scala-sbt.org/sbt-rpm.repo > sbt-rpm.repo
+sudo mv sbt-rpm.repo /etc/yum.repos.d/
+
+sudo yum install -y sbt texinfo
+sudo yum install -y expat-devel libusb1-devel ncurses-devel cmake "perl(ExtUtils::MakeMaker)"
+## deps for poky
+sudo yum install -y python38 patch diffstat texi2html texinfo subversion chrpath git wget
+## deps for qemu
+sudo yum install -y gtk3-devel
+## deps for firemarshal
+sudo yum install -y python38-pip python38-devel rsync libguestfs-tools expat ctags
+## install DTC
+sudo yum install -y dtc
+
+## install verilator
+git clone http://git.veripool.org/git/verilator
+cd verilator
+autoconf && ./configure && make -j$(nproc) && sudo make install
+cd ..
+
+# clone and install Chipyard - *each user*
+git clone https://github.com/ucb-bar/chipyard
+cd chipyard
+./scripts/init-submodules-no-riscv-tools.sh
+export MAKEFLAGS=-j20
+./scripts/build-toolchains.sh riscv-tools # for a normal risc-v toolchain
+source env.sh
+## install Firesim
+cd sims/firesim
+./build-setup.sh --library
+unset MAKEFLAGS
+source env.sh
+## try it out
+cd sim
+make run-verilator-debug  SIM_BINARY=~/git/chipyard/toolchains/riscv-tools/riscv-tests/build/benchmarks/dhrystone.riscv
+
+## switch to NTNU firesim repo
+cd ~/git/chipyard/sims/firesim/
+git remote rename origin upstream
+git remote add origin https://github.com/EECS-NTNU/firesim
+git checkout origin/u250
+
+# build host driver (u250-driver) and bitstream (fpga) for design
+cd ~/git/chipyard
+source env.sh
+cd sims/firesim
+source env.sh
+cd sim
+make u250-driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem
+
+# when switching from xilinx xrt shell for card with pcie id af:
+## unload xilinx driver
+sudo modprobe -r xclmgmt
+## remove second physical function (.1)
+echo 1 | sudo tee /sys/bus/pci/devices/0000\:af\:00.1/remove > /dev/null
+
+# flash bitstream
+## terminal 1 - hw_server (runs as root because it need permissions to access the usb-jtag devices)
+sudo /cluster/projects/itea_lille-ie-idi/opt/Xilinx/Vivado/2021.1/bin/hw_server
+
+## terminal 2 - xilinx pcie reset script + chmod
+### TODO: make acessible
+cd ~/jtag
+./setup_device.sh af:00.0
+### don't press c until things in terminal 3 are completed.
+### allow non-root access to pcie bar and xdma (needs to be done after flashing)
+sudo chmod 666 /sys/bus/pci/devices/0000\:af\:00.0/resource0
+sudo chmod 666 /dev/xdma*
+
+## terminal 3 - vivado 
+source /cluster/projects/itea_lille-ie-idi/env/xilinx.sh
+source /cluster/projects/itea_lille-ie-idi/env/xrt.sh
+vivado
+### in vivado tcl console (adjust project and target)
+open_project /cluster/home/davidcme/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
+open_hw_manager
+connect_hw_server -url localhost:3121 -allow_non_jtag
+### TODO: explain how to get mapping from pcie id to xilinx serial nr (sudo /opt/xilinx/xrt/bin/xbmgmt examine -d 0000:d8:00.0)
+open_hw_target {localhost:3121/xilinx_tcf/Xilinx/21330409F028A}
+current_hw_device [get_hw_devices xcu250_0_1]
+refresh_hw_device -update_hw_probes false [lindex [get_hw_devices xcu250_0_1] 0]
+set_property PROBES.FILE {/cluster/home/davidcme/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
+set_property FULL_PROBES.FILE {/cluster/home/davidcme/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
+set_property PROGRAM.FILE {/cluster/home/davidcme/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.bit} [get_hw_devices xcu250_0]
+program_hw_devices [get_hw_devices xcu250_0]
+refresh_hw_device [lindex [get_hw_devices xcu250_0] 0]
+
+# run FireSim
+cd ~/git/chipyard
+source env.sh
+cd sims/firesim
+source env.sh
+cd sim
+cd output/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/
+## todo: xdma id from dmesg +xdma_id
+./FireSim-u250 +permissive +mm_relaxFunctionalModel_0=0 +mm_writeMaxReqs_0=10 +mm_readMaxReqs_0=10 +mm_writeLatency_0=30 +mm_readLatency_0=30 +slotid=af +blkdev0=/cluster/home/davidcme/firesim_images/br-base.img +permissive-off /cluster/home/davidcme/firesim_images/br-base-bin
+## now the terminal will behave strange and needs to be reset
+## the bitstream needs to be re-flashed before firesim can be run again
+
+# returning to XRT (theory so far)
+## Might not be necessary because only the in-FPGA bitstream but not the ROM are changed (cold reboot should be enough)
+## https://support.xilinx.com/s/article/71757?language=en_US
+
+# clean sbt (Helpful if something breaks)
+cd ~/git/chipyard/
+rm -rf ~/.ivy2/cache
+rm -rf ~/.sbt
+## sbt clean (adjust paths)
+java -Xmx8G -Xss8M -XX:MaxPermSize=256M -Djava.io.tmpdir=/cluster/home/davidcme/git/chipyard/.java_tmp -jar /cluster/home/davidcme/git/chipyard/generators/rocket-chip/sbt-launch.jar -Dsbt.sourcemode=true -Dsbt.workspace=/cluster/home/davidcme/git/chipyard/tools -Dscala.concurrent.context.maxThreads=1 clean
+
+
+# TODO:
+riscv-tools and verilator shared?
