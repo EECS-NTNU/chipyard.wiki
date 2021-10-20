@@ -1,3 +1,9 @@
+# allocating an FPGA node
+```
+# allocate a node exclusiveley for 1000 hours
+salloc --nodes=1 --exclusive --partition=CPUQ --reservation=fpga --account=ie-idi --time=1000:00:00
+```
+
 # git repos assumed to be in ~/git
 ```
 cd ~/git
@@ -95,7 +101,7 @@ echo 1 | sudo tee /sys/bus/pci/devices/0000\:af\:00.1/remove > /dev/null
 ```
 
 # flash bitstream
-## terminal 1 - hw_server (runs as root because it need permissions to access the usb-jtag devices)
+## terminal 1 - hw_server (runs as root because it needs permissions to access the usb-jtag devices)
 ```
 sudo /cluster/projects/itea_lille-ie-idi/opt/Xilinx/Vivado/2021.1/bin/hw_server
 ```
@@ -118,18 +124,22 @@ source /cluster/projects/itea_lille-ie-idi/env/xilinx.sh
 source /cluster/projects/itea_lille-ie-idi/env/xrt.sh
 vivado
 ```
-in vivado tcl console (adjust project and target):
+either in gui open the project ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
+* click Open Hardware Manager
+* click Open Target
+* select device with correct id and program
+or in vivado tcl console (adjust project and target):
 ```
-open_project /cluster/home/davidcme/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
+open_project ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
 open_hw_manager
 connect_hw_server -url localhost:3121 -allow_non_jtag
 ### TODO: explain how to get mapping from pcie id to xilinx serial nr (sudo /opt/xilinx/xrt/bin/xbmgmt examine -d 0000:d8:00.0)
 open_hw_target {localhost:3121/xilinx_tcf/Xilinx/21330409F028A}
 current_hw_device [get_hw_devices xcu250_0_1]
 refresh_hw_device -update_hw_probes false [lindex [get_hw_devices xcu250_0_1] 0]
-set_property PROBES.FILE {/cluster/home/davidcme/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
-set_property FULL_PROBES.FILE {/cluster/home/davidcme/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
-set_property PROGRAM.FILE {/cluster/home/davidcme/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.bit} [get_hw_devices xcu250_0]
+set_property PROBES.FILE {~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
+set_property FULL_PROBES.FILE {~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
+set_property PROGRAM.FILE {~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.bit} [get_hw_devices xcu250_0]
 program_hw_devices [get_hw_devices xcu250_0]
 refresh_hw_device [lindex [get_hw_devices xcu250_0] 0]
 ```
@@ -141,15 +151,30 @@ cd sims/firesim
 source env.sh
 cd sim
 cd output/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/
-# todo: xdma id from dmesg +xdma_id=
-./FireSim-u250 +permissive +mm_relaxFunctionalModel_0=0 +mm_writeMaxReqs_0=10 +mm_readMaxReqs_0=10 +mm_writeLatency_0=30 +mm_readLatency_0=30 +slotid=af +blkdev0=/cluster/home/davidcme/firesim_images/br-base.img +permissive-off /cluster/home/davidcme/firesim_images/br-base-bin
-# now the terminal will behave strange and needs to be reset
+# todo: xdma id from dmesg +xdmaid=
+./FireSim-u250 +permissive +mm_relaxFunctionalModel_0=0 +mm_writeMaxReqs_0=10 +mm_readMaxReqs_0=10 +mm_writeLatency_0=30 +mm_readLatency_0=30 +slotid=af +xdmaid=0 +blkdev0=/cluster/home/davidcme/firesim_images/br-base.img +permissive-off /cluster/home/davidcme/firesim_images/br-base-bin
+# after finishing the simulation the terminal will behave strange and needs to be reset
+reset
 # the bitstream needs to be re-flashed before firesim can be run again
 ```
 
 # Appendix:
+## reboot
+```
+cd /
+sudo umount /cluster
+sudo lustre_rmmod
+sudo reboot
+```
+
 ## after reboot
+wait until node is up again using ping/sinfo from login node
+```
 sudo modprobe xdma
+sudo chmod 666 /sys/bus/pci/devices/0000\:af\:00.0/resource0
+sudo chmod 666 /sys/bus/pci/devices/0000\:d8\:00.0/resource0
+sudo chmod 666 /dev/xdma*
+```
 
 ## returning to XRT (theory so far)
 * Might not be necessary because only the in-FPGA bitstream but not the ROM are changed (cold reboot should be enough)
