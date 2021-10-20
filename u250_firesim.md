@@ -107,7 +107,7 @@ echo 1 | sudo tee /sys/bus/pci/devices/0000\:af\:00.1/remove > /dev/null
 sudo /cluster/projects/itea_lille-ie-idi/opt/Xilinx/Vivado/2021.1/bin/hw_server
 ```
 ## terminal 2 - xilinx pcie reset script + chmod
-### TODO: supply script
+### TODO: supply script in itea_lille-ie-idi ?
 ```
 cd ~/jtag
 ./setup_device.sh af:00.0
@@ -152,7 +152,10 @@ cd sims/firesim
 source env.sh
 cd sim
 cd output/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/
-# todo: xdma id from dmesg +xdmaid=
+# todo: xdma id from dmesg for +xdmaid=
+# todo: provide sample image?
+# paths to binary and block device should be absolute
+# +slotid=af +xdmaid=0 need to be adjusted depending on the FPGA used.
 ./FireSim-u250 +permissive +mm_relaxFunctionalModel_0=0 +mm_writeMaxReqs_0=10 +mm_readMaxReqs_0=10 +mm_writeLatency_0=30 +mm_readLatency_0=30 +slotid=af +xdmaid=0 +blkdev0=/cluster/home/davidcme/firesim_images/br-base.img +permissive-off /cluster/home/davidcme/firesim_images/br-base-bin
 # after finishing the simulation the terminal will behave strange and needs to be reset
 reset
