@@ -98,6 +98,7 @@ make u250-driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem_F50MHz TARG
 sudo rmmod xclmgmt
 sudo rmmod xocl
 # remove second physical function (.1)
+# adjust af to pcie id
 echo 1 | sudo tee /sys/bus/pci/devices/0000\:af\:00.1/remove > /dev/null
 ```
 
@@ -107,14 +108,14 @@ echo 1 | sudo tee /sys/bus/pci/devices/0000\:af\:00.1/remove > /dev/null
 sudo /cluster/projects/itea_lille-ie-idi/opt/Xilinx/Vivado/2021.1/bin/hw_server
 ```
 ## terminal 2 - xilinx pcie reset script + chmod
-### TODO: supply script in itea_lille-ie-idi ?
 ```
-cd ~/jtag
-./setup_device.sh af:00.0
+# adjust af to pcie id
+/cluster/projects/itea_lille-ie-idi/env/reset_pcie_device.sh af:00.0
 ```
 don't press c until things in terminal 3 are completed.
 ```
 # allow non-root access to pcie bar and xdma (needs to be done after flashing)
+# adjust af to pcie id
 sudo chmod 666 /sys/bus/pci/devices/0000\:af\:00.0/resource0
 sudo chmod 666 /dev/xdma*
 ```
@@ -128,13 +129,13 @@ vivado
 either in gui open the project ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
 * click Open Hardware Manager
 * click Open Target
-* select device with correct id and program
+* select device with correct id (based on mapping in appendix) and program
 or in vivado tcl console (adjust project and target):
 ```
 open_project ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
 open_hw_manager
 connect_hw_server -url localhost:3121 -allow_non_jtag
-### TODO: explain how to get mapping from pcie id to xilinx serial nr (sudo /opt/xilinx/xrt/bin/xbmgmt examine -d 0000:d8:00.0)
+# change ID to id from mapping in appendix + A
 open_hw_target {localhost:3121/xilinx_tcf/Xilinx/21330409F028A}
 current_hw_device [get_hw_devices xcu250_0_1]
 refresh_hw_device -update_hw_probes false [lindex [get_hw_devices xcu250_0_1] 0]
