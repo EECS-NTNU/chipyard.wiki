@@ -41,6 +41,12 @@ sudo yum install -y gtk3-devel
 sudo yum install -y python38-pip python38-devel rsync libguestfs-tools expat ctags
 # install DTC
 sudo yum install -y dtc
+
+# FireMarshal
+sudo pip3 install psutil doit gitpython humanfriendly PyYAML
+# Set Python3.8 as default python version:
+alternatives --config python3
+alternatives --config python
 ```
 
 ## install verilator
