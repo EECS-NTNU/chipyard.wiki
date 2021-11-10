@@ -97,60 +97,17 @@ make u250-driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem
 make u250-driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem_F50MHz TARGET_CONFIG=FireSimLargeBoomConfig_chipyard.MegaBoomConfig
 ```
 
-# when switching from xilinx xrt shell for card with pcie id af:
-* might always require hard reboot because of BAR config change https://stackoverflow.com/a/64254086
-```
-# unload xilinx driver
-sudo rmmod xclmgmt
-sudo rmmod xocl
-# remove second physical function (.1)
-# adjust af to pcie id
-echo 1 | sudo tee /sys/bus/pci/devices/0000\:af\:00.1/remove > /dev/null
-```
-
-# flash bitstream
-## terminal 1 - hw_server (runs as root because it needs permissions to access the usb-jtag devices)
-```
-sudo /cluster/projects/itea_lille-ie-idi/opt/Xilinx/Vivado/2021.1/bin/hw_server
-```
-## terminal 2 - xilinx pcie reset script + chmod
-```
-# adjust af to pcie id
-/cluster/projects/itea_lille-ie-idi/env/reset_pcie_device.sh af:00.0
-```
-don't press c until things in terminal 3 are completed.
-```
-# allow non-root access to pcie bar and xdma (needs to be done after flashing)
-# adjust af to pcie id
-sudo chmod 666 /sys/bus/pci/devices/0000\:af\:00.0/resource0
-sudo chmod 666 /dev/xdma*
-```
-
-## terminal 3 - vivado 
+# flash using script:
 ```
 source /cluster/projects/itea_lille-ie-idi/env/xilinx.sh
 source /cluster/projects/itea_lille-ie-idi/env/xrt.sh
-vivado
+source /cluster/projects/itea_lille-ie-idi/env/fpga-util.sh
+# allocate FPGA af
+fpga-util.py -a af
+# flash bitstream
+fpga-util.py -f af -b ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.bit
 ```
-either in gui open the project ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
-* click Open Hardware Manager
-* click Open Target
-* select device with correct id (based on mapping in appendix) and program
-or in vivado tcl console (adjust project and target):
-```
-open_project ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
-open_hw_manager
-connect_hw_server -url localhost:3121 -allow_non_jtag
-# change ID to id from mapping in appendix + A
-open_hw_target {localhost:3121/xilinx_tcf/Xilinx/21330409F028A}
-current_hw_device [get_hw_devices xcu250_0_1]
-refresh_hw_device -update_hw_probes false [lindex [get_hw_devices xcu250_0_1] 0]
-set_property PROBES.FILE {~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
-set_property FULL_PROBES.FILE {~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
-set_property PROGRAM.FILE {~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.bit} [get_hw_devices xcu250_0]
-program_hw_devices [get_hw_devices xcu250_0]
-refresh_hw_device [lindex [get_hw_devices xcu250_0] 0]
-```
+
 # run FireSim
 ```
 cd ~/git/chipyard
@@ -163,7 +120,7 @@ cd output/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/
 # todo: provide sample image?
 # paths to binary and block device should be absolute
 # +slotid=af +xdmaid=0 need to be adjusted depending on the FPGA used.
-./FireSim-u250 +permissive +mm_relaxFunctionalModel_0=0 +mm_writeMaxReqs_0=10 +mm_readMaxReqs_0=10 +mm_writeLatency_0=30 +mm_readLatency_0=30 +slotid=af +xdmaid=0 +blkdev0=/cluster/home/davidcme/firesim_images/br-base.img +permissive-off /cluster/home/davidcme/firesim_images/br-base-bin
+./FireSim-u250 +permissive +mm_relaxFunctionalModel_0=0 +mm_writeMaxReqs_0=10 +mm_readMaxReqs_0=10 +mm_writeLatency_0=30 +mm_readLatency_0=30 +slotid=af +blkdev0=/cluster/home/davidcme/firesim_images/br-base.img +permissive-off /cluster/home/davidcme/firesim_images/br-base-bin
 # after finishing the simulation the terminal will behave strange and needs to be reset
 reset
 # the bitstream needs to be re-flashed before firesim can be run again
@@ -248,6 +205,63 @@ rm -rf ~/.ivy2/cache
 rm -rf ~/.sbt
 # sbt clean (adjust paths)
 java -Xmx8G -Xss8M -XX:MaxPermSize=256M -Djava.io.tmpdir=/cluster/home/davidcme/git/chipyard/.java_tmp -jar /cluster/home/davidcme/git/chipyard/generators/rocket-chip/sbt-launch.jar -Dsbt.sourcemode=true -Dsbt.workspace=/cluster/home/davidcme/git/chipyard/tools -Dscala.concurrent.context.maxThreads=1 clean
+```
+
+
+
+## flash bitstream (without script)
+### when switching from xilinx xrt shell for card with pcie id af:
+* might always require hard reboot because of BAR config change https://stackoverflow.com/a/64254086
+```
+# unload xilinx driver
+sudo rmmod xclmgmt
+sudo rmmod xocl
+# remove second physical function (.1)
+# adjust af to pcie id
+echo 1 | sudo tee /sys/bus/pci/devices/0000\:af\:00.1/remove > /dev/null
+```
+
+### terminal 1 - hw_server (runs as root because it needs permissions to access the usb-jtag devices)
+```
+sudo /cluster/projects/itea_lille-ie-idi/opt/Xilinx/Vivado/2021.1/bin/hw_server
+```
+### terminal 2 - xilinx pcie reset script + chmod
+```
+# adjust af to pcie id
+/cluster/projects/itea_lille-ie-idi/env/reset_pcie_device.sh af:00.0
+```
+don't press c until things in terminal 3 are completed.
+```
+# allow non-root access to pcie bar and xdma (needs to be done after flashing)
+# adjust af to pcie id
+sudo chmod 666 /sys/bus/pci/devices/0000\:af\:00.0/resource0
+sudo chmod 666 /dev/xdma*
+```
+
+### terminal 3 - vivado
+```
+source /cluster/projects/itea_lille-ie-idi/env/xilinx.sh
+source /cluster/projects/itea_lille-ie-idi/env/xrt.sh
+vivado
+```
+either in gui open the project ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
+* click Open Hardware Manager
+* click Open Target
+* select device with correct id (based on mapping in appendix) and program
+  or in vivado tcl console (adjust project and target):
+```
+open_project ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
+open_hw_manager
+connect_hw_server -url localhost:3121 -allow_non_jtag
+# change ID to id from mapping in appendix + A
+open_hw_target {localhost:3121/xilinx_tcf/Xilinx/21330409F028A}
+current_hw_device [get_hw_devices xcu250_0_1]
+refresh_hw_device -update_hw_probes false [lindex [get_hw_devices xcu250_0_1] 0]
+set_property PROBES.FILE {~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
+set_property FULL_PROBES.FILE {~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
+set_property PROGRAM.FILE {~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.bit} [get_hw_devices xcu250_0]
+program_hw_devices [get_hw_devices xcu250_0]
+refresh_hw_device [lindex [get_hw_devices xcu250_0] 0]
 ```
 
 # TODO:
