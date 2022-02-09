@@ -106,6 +106,9 @@ source /cluster/projects/itea_lille-ie-idi/env/fpga-util.sh
 fpga-util.py -a af
 # flash bitstream
 fpga-util.py -f af -b ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.bit
+
+# after you are done using the FPGA release it agian
+fpga-util.py -r af
 ```
 
 # run FireSim
