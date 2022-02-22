@@ -20,11 +20,11 @@ modinfo xdma
 cd ~/git
 ```
 
-# copy the u250 board files into vivado install Xilinx/Vivado/2021.1/data/boards/board_files/au250
+# copy the u250 board files into vivado install (Xilinx/Vivado/2021.1/data/boards/board_files/au250) - *only once per machine* 
 # can be downloaded from the alveo lounge https://www.xilinx.com/member/alveo-vivado.html requires registration
 # the board files include an apache licenses
 
-# install the xilinx jtag driver (adjust path)
+# install the xilinx jtag driver (adjust path) - *only once per machine*
 cd Xilinx/Vivado/2021.1/data/xicom/cable_drivers/lin64/install_script/install_drivers
 sudo ./install_drivers
 
