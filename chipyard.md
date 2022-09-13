@@ -3,6 +3,9 @@
 # install dependencies for chipyard under ubuntu [chipyard-deps.sh](scripts/chipyard-deps.sh)
 ./chipyard-deps.sh
 
+# install dependencies for chipyard under ubuntu 22.04 [chipyard-deps-ubuntu-22.04.sh](scripts/chipyard-deps-ubuntu-22.04.sh)
+./chipyard-deps-ubuntu-22.04.sh
+
 git clone https://github.com/ucb-bar/chipyard.git
 cd chipyard
 # initialize submodules 
