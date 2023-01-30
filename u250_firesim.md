@@ -67,20 +67,12 @@ cd ..
 
 # clone and install Chipyard - *each user*
 ```
-git clone https://github.com/ucb-bar/chipyard
-cd chipyard
-./scripts/init-submodules-no-riscv-tools.sh
-export MAKEFLAGS=-j20
-./scripts/build-toolchains.sh riscv-tools # for a normal risc-v toolchain
+git clone https://github.com/ucb-bar/chipyard ~/git/chipyard
+cd ~/git/chipyard
+git checkout 1.8.1
+./build-setup.sh
 source env.sh
-# install Firesim
-cd sims/firesim
-./build-setup.sh --library
-unset MAKEFLAGS
-source env.sh
-# try it out
-cd sim
-make run-verilator-debug  SIM_BINARY=~/git/chipyard/toolchains/riscv-tools/riscv-tests/build/benchmarks/dhrystone.riscv
+./scripts/firesim-setup.sh
 ```
 
 ## switch to NTNU firesim repo
@@ -88,21 +80,19 @@ make run-verilator-debug  SIM_BINARY=~/git/chipyard/toolchains/riscv-tools/riscv
 cd ~/git/chipyard/sims/firesim/
 git remote rename origin upstream
 git remote add origin https://github.com/EECS-NTNU/firesim
-git checkout origin/u250
+git checkout origin/1.15.1_alveo
 ```
 
 # build host driver (u250-driver) and bitstream (fpga) for design
 ```
 source /cluster/projects/itea_lille-ie-idi/env/xilinx.sh
 source /cluster/projects/itea_lille-ie-idi/env/xrt.sh
-cd ~/git/chipyard
+cd ~/git/chipyard/sims/firesim
 source env.sh
-cd sims/firesim
-source env.sh
-cd sim
-make u250-driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem
+cd ~/git/chipard/sims/firesim/sim
+make driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem
 # add TARGET_CONFIG= to select a different design, PLATFORM_CONFIG=BaseF1Config1Mem_F50MHz for 50MHz clock and JAVA_HEAP_SIZE=16G for faster elaboration of big designs
-make u250-driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem_F50MHz TARGET_CONFIG=WithDefaultFireSimBridges_firesim.configs.WithDefaultMemModel_WithFireSimConfigTweaks_chipyard.MegaBoomConfig JAVA_HEAP_SIZE=16G
+make driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem_F50MHz TARGET_CONFIG=WithDefaultFireSimBridges_firesim.configs.WithDefaultMemModel_WithFireSimConfigTweaks_chipyard.MegaBoomConfig JAVA_HEAP_SIZE=16G
 ```
 
 # flash using script:
@@ -113,7 +103,7 @@ source /cluster/projects/itea_lille-ie-idi/env/fpga-util.sh
 # allocate FPGA af
 fpga-util.py -a af
 # flash bitstream
-fpga-util.py -f af -b ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.bit
+fpga-util.py -f af -b ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.bit
 
 # after you are done using the FPGA release it agian
 fpga-util.py -r af
@@ -121,16 +111,13 @@ fpga-util.py -r af
 
 # run FireSim
 ```
-cd ~/git/chipyard
+cd ~/git/chipyard/sims/firesim
 source env.sh
-cd sims/firesim
-source env.sh
-cd sim
-cd output/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/
+cd ~/git/chipyard/sims/firesim/sim/output/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/
 # todo: provide sample image?
 # paths to binary and block device should be absolute
 # +slotid=af needs to be adjusted depending on the FPGA used.
-./FireSim-u250 +permissive +mm_relaxFunctionalModel_0=0 +mm_writeMaxReqs_0=10 +mm_readMaxReqs_0=10 +mm_writeLatency_0=30 +mm_readLatency_0=30 +slotid=af +blkdev0=/cluster/home/davidcme/firesim_images/br-base.img +permissive-off /cluster/home/davidcme/firesim_images/br-base-bin
+./FireSim-alveo +permissive +mm_relaxFunctionalModel_0=0 +mm_writeMaxReqs_0=10 +mm_readMaxReqs_0=10 +mm_writeLatency_0=30 +mm_readLatency_0=30 +slotid=af +blkdev0=/cluster/home/davidcme/firesim_images/br-base.img +permissive-off /cluster/home/davidcme/firesim_images/br-base-bin
 # after finishing the simulation the terminal will behave strange and needs to be reset
 reset
 # the bitstream needs to be re-flashed before firesim can be run again
