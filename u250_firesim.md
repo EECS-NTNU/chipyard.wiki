@@ -11,61 +11,18 @@ cd ~/git
 ```
 
 # install Xilinx XDMA driver - *only once per machine*
-```
-git clone https://github.com/Xilinx/dma_ip_drivers
-cd dma_ip_drivers/XDMA/linux-kernel/xdma/
-sudo make install
-sudo modprobe xdma
-modinfo xdma
-cd ~/git
-```
+
+Xilinx website provides XRT/XDMA driver packages as RPM/DEB packages. Install those.
 
 # copy the u250 board files into vivado install (Xilinx/Vivado/2021.1/data/boards/board_files/au250) - *only once per machine* 
 # can be downloaded from the alveo lounge https://www.xilinx.com/member/alveo-vivado.html requires registration
 # the board files include an apache licenses
 
 # install the xilinx jtag driver (adjust path) - *only once per machine*
-cd Xilinx/Vivado/2021.1/data/xicom/cable_drivers/lin64/install_script/install_drivers
+cd Xilinx/Vivado/2022.2/data/xicom/cable_drivers/lin64/install_script/install_drivers
 sudo ./install_drivers
 
-# Chipyard dependencies for Centos 8 - *only once per machine*
-```
-sudo yum groupinstall -y "Development tools"
-sudo yum install -y gmp-devel mpfr-devel libmpc-devel zlib-devel vim git java java-devel
-
-# Install SBT https://www.scala-sbt.org/release/docs/Installing-sbt-on-Linux.html#Red+Hat+Enterprise+Linux+and+other+RPM-based+distributions
-# sudo rm -f /etc/yum.repos.d/bintray-rpm.repo
-# Use rm above if sbt installed from bintray before.
-curl -L https://www.scala-sbt.org/sbt-rpm.repo > sbt-rpm.repo
-sudo mv sbt-rpm.repo /etc/yum.repos.d/
-
-sudo yum install -y sbt texinfo
-sudo yum install -y expat-devel libusb1-devel ncurses-devel cmake "perl(ExtUtils::MakeMaker)"
-# deps for poky
-sudo yum install -y python38 patch diffstat texi2html texinfo subversion chrpath git wget
-# deps for qemu
-sudo yum install -y gtk3-devel
-# deps for firemarshal
-sudo yum install -y python38-pip python38-devel rsync libguestfs-tools expat ctags
-# install DTC
-sudo yum install -y dtc
-
-# FireMarshal
-sudo pip3 install psutil doit gitpython humanfriendly PyYAML
-# Set Python3.8 as default python version:
-alternatives --config python3
-alternatives --config python
-```
-
-## install verilator
-```
-git clone http://git.veripool.org/git/verilator
-cd verilator
-autoconf && ./configure && make -j$(nproc) && sudo make install
-cd ..
-```
-
-# clone and install Chipyard - *each user*
+# Clone and install Chipyard - *each user*
 ```
 git clone https://github.com/ucb-bar/chipyard ~/git/chipyard
 cd ~/git/chipyard
