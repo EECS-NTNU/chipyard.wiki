@@ -54,7 +54,6 @@ make driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem_F50MHz TARGET_CO
 # flash using script:
 ```
 source /cluster/projects/itea_lille-ie-idi/env/xilinx.sh
-source /cluster/projects/itea_lille-ie-idi/env/xrt.sh
 source /cluster/projects/itea_lille-ie-idi/env/fpga-util.sh
 # allocate FPGA af
 fpga-util.py -a af
