@@ -42,7 +42,6 @@ git checkout origin/1.15.1_alveo
 # build host driver (u250-driver) and bitstream (fpga) for design
 ```
 source /cluster/projects/itea_lille-ie-idi/env/xilinx.sh
-source /cluster/projects/itea_lille-ie-idi/env/xrt.sh
 cd ~/git/chipyard/sims/firesim
 source env.sh
 cd ~/git/chipard/sims/firesim/sim
