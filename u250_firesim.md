@@ -10,17 +10,16 @@ salloc --nodes=1 --exclusive --partition=CPUQ --reservation=fpga --account=ie-id
 cd ~/git
 ```
 
-# install Xilinx XDMA driver - *only once per machine*
+# Machine Setup (Administrators Only)
 
-Xilinx website provides XRT/XDMA driver packages as RPM/DEB packages. Install those.
+* Install Xilinx XRT and XDMA drivers as provided from the website
+* Copy the u250/u280 board files into the Vivado installation `Xilinx/Vivado/2022.2/data/boards/board_files/`, can be downloaded from https://www.xilinx.com/member/alveo-vivado.html
+* Install the Xilinx JTAG drivers
 
-# copy the u250 board files into vivado install (Xilinx/Vivado/2021.1/data/boards/board_files/au250) - *only once per machine* 
-# can be downloaded from the alveo lounge https://www.xilinx.com/member/alveo-vivado.html requires registration
-# the board files include an apache licenses
-
-# install the xilinx jtag driver (adjust path) - *only once per machine*
+```
 cd Xilinx/Vivado/2022.2/data/xicom/cable_drivers/lin64/install_script/install_drivers
 sudo ./install_drivers
+```
 
 # Clone and install Chipyard - *each user*
 ```
