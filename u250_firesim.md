@@ -51,6 +51,9 @@ make driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem_F50MHz TARGET_CO
 ```
 
 # flash using script:
+
+the fpga-util.py can be found here [https://github.com/EECS-NTNU/fpga-util](https://github.com/EECS-NTNU/fpga-util).
+
 ```
 source /cluster/projects/itea_lille-ie-idi/env/xilinx.sh
 source /cluster/projects/itea_lille-ie-idi/env/fpga-util.sh
