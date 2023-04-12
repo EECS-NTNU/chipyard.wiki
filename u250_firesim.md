@@ -4,6 +4,7 @@ Should be run in screen on login node. Close the screen to end the allocation pr
 # allocate a node exclusiveley for 1000 hours
 salloc --nodes=1 --exclusive --partition=CPUQ --reservation=fpga --account=ie-idi --time=1000:00:00
 ```
+ssh into the allocated node afterwards
 
 # git repos assumed to be in ~/git
 ```
