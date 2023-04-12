@@ -36,6 +36,7 @@ source env.sh
 cd ~/git/chipyard/sims/firesim/
 git remote rename origin upstream
 git remote add origin https://github.com/EECS-NTNU/firesim
+git fetch
 git checkout origin/1.15.1_alveo
 ```
 
