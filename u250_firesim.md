@@ -23,6 +23,16 @@ sudo ./install_drivers
 
 # Clone and install Chipyard - *each user*
 ```
+# create a conda env for setup
+module load Anaconda3/2022.05
+conda create --name chipyard-new
+conda init bash
+# close shell
+conda activate chipyard-new
+conda install --channel=conda-forge conda-lock
+```
+
+```
 git clone https://github.com/ucb-bar/chipyard ~/git/chipyard
 cd ~/git/chipyard
 git checkout 1.8.1
