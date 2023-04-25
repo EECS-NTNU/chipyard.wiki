@@ -57,9 +57,9 @@ source /cluster/projects/itea_lille-ie-idi/env/xilinx.sh
 cd ~/git/chipyard/sims/firesim
 source env.sh
 cd ~/git/chipard/sims/firesim/sim
-make driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem
+make driver fpga PLATFORM=alveo ALVEO_PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem
 # add TARGET_CONFIG= to select a different design, PLATFORM_CONFIG=BaseF1Config1Mem_F50MHz for 50MHz clock and JAVA_HEAP_SIZE=16G for faster elaboration of big designs
-make driver fpga PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem_F50MHz TARGET_CONFIG=WithDefaultFireSimBridges_firesim.configs.WithDefaultMemModel_WithFireSimConfigTweaks_chipyard.MegaBoomConfig JAVA_HEAP_SIZE=16G
+make driver fpga PLATFORM=alveo ALVEO_PLATFORM=u250 PLATFORM_CONFIG=BaseF1Config1Mem_F50MHz TARGET_CONFIG=WithDefaultFireSimBridges_firesim.configs.WithDefaultMemModel_WithFireSimConfigTweaks_chipyard.MegaBoomConfig JAVA_HEAP_SIZE=16G
 ```
 
 # flash using script:
@@ -72,7 +72,7 @@ source /cluster/projects/itea_lille-ie-idi/env/fpga-util.sh
 # allocate FPGA af
 fpga-util.py -a af
 # flash bitstream
-fpga-util.py -f af -b ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.bit
+fpga-util.py -f af -b ~/git/chipyard/sims/firesim/sim/generated-src/alveo/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.bit
 
 # after you are done using the FPGA release it agian
 fpga-util.py -r af
@@ -82,7 +82,7 @@ fpga-util.py -r af
 ```
 cd ~/git/chipyard/sims/firesim
 source env.sh
-cd ~/git/chipyard/sims/firesim/sim/output/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/
+cd ~/git/chipyard/sims/firesim/sim/output/alveo/FireSim-FireSimRocketConfig-BaseF1Config1Mem/
 # todo: provide sample image?
 # paths to binary and block device should be absolute
 # +slotid=af needs to be adjusted depending on the FPGA used.
@@ -210,22 +210,22 @@ source /cluster/projects/itea_lille-ie-idi/env/xilinx.sh
 source /cluster/projects/itea_lille-ie-idi/env/xrt.sh
 vivado
 ```
-either in gui open the project ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
+either in gui open the project ~/git/chipyard/sims/firesim/sim/generated-src/alveo/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
 * click Open Hardware Manager
 * click Open Target
 * select device with correct id (based on mapping in appendix) and program
   or in vivado tcl console (adjust project and target):
 ```
-open_project ~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
+open_project ~/git/chipyard/sims/firesim/sim/generated-src/alveo/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.xpr
 open_hw_manager
 connect_hw_server -url localhost:3121 -allow_non_jtag
 # change ID to id from mapping in appendix + A
 open_hw_target {localhost:3121/xilinx_tcf/Xilinx/21330409F028A}
 current_hw_device [get_hw_devices xcu250_0_1]
 refresh_hw_device -update_hw_probes false [lindex [get_hw_devices xcu250_0_1] 0]
-set_property PROBES.FILE {~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
-set_property FULL_PROBES.FILE {~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
-set_property PROGRAM.FILE {~/git/chipyard/sims/firesim/sim/generated-src/u250/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.bit} [get_hw_devices xcu250_0]
+set_property PROBES.FILE {~/git/chipyard/sims/firesim/sim/generated-src/alveo/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
+set_property FULL_PROBES.FILE {~/git/chipyard/sims/firesim/sim/generated-src/alveo/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.ltx} [get_hw_devices xcu250_0]
+set_property PROGRAM.FILE {~/git/chipyard/sims/firesim/sim/generated-src/alveo/FireSim-FireSimRocketConfig-BaseF1Config1Mem/u250/vivado_proj/firesim.runs/impl_1/design_1_wrapper.bit} [get_hw_devices xcu250_0]
 program_hw_devices [get_hw_devices xcu250_0]
 refresh_hw_device [lindex [get_hw_devices xcu250_0] 0]
 ```
