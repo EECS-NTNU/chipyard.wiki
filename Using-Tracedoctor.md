@@ -12,18 +12,31 @@ boom:    eecs/shadow-binding - 2873486cea09c18d745eec8473161316d44b3abb
 ## Configuring Tracedoctor
 Tracedoctor will write out whatever data you tell it to. You write this directly to the .bits field of io.traceDoctor. If the .valid bit is set to high of the same io interface, Tracedoctor will write out the bits data that cycle. If the .valid bit is low, Tracedoctor will not write any data. It is recommended to define your own TraceBundle somewhere in core.scala that holds all the fields you want, and then drive a register with this information. For example:
 
+```
+class TraceBundle(implicit p: Parameters) extends BoomBundle {
 
-> val traceData = Reg(new TraceBundle)
->
-> traceData.traceTimestamp        := traceTimestamp(63, 0).pad(64)
-> traceData.ldq_head              := io.lsu.ldq_head
-> traceData.ldq_btc_head          := io.lsu.ldq_btc_head
-> traceData.ldq_tail              := io.lsu.ldq_tail
+  val traceTimestamp = UInt(64.W)
+ 
+  val ldq_head = UInt(ldqAddrSz.W)
+  val ldq_tail = UInt(ldqAddrSz.W)
+}
+```
+```
+val traceData = Reg(new TraceBundle)
 
-> class TraceBundle(implicit p: Parameters) extends BoomBundle {
->
->  val traceTimestamp = UInt(64.W)
-  
->  val ldq_head = UInt(ldqAddrSz.W)
->  val ldq_btc_head = UInt(ldqAddrSz.W)
->  val ldq_tail = UInt(ldqAddrSz.W)
+traceData.traceTimestamp        := traceTimestamp(63, 0).pad(64)
+traceData.ldq_head              := io.lsu.ldq_head
+traceData.ldq_tail              := io.lsu.ldq_tail
+```
+```
+io.traceDoctor.valid := true.B
+io.traceDoctor.bits := traceData.asUInt.asBools
+```
+This will write out the timestamp, ldq_head and ldq_tail every cycle, as the valid bit is always high. You can extend TraceDoctor with any amount of signals to make it write out, up to a total bitWidth of 512. In order to make TraceDoctor work, you need to ensure that your bits match. This means checking the if (io.traceDoctor.traceWidth >= $1) to ensure that $1 is equal to the size of your traceBundle. Also in /generators/chipyard/src/main/scala/config/fragments the class WithTraceDoctorIO(traceWidth: Int = $1), $1 must also be equal to the size of your traceBundle. 
+
+## Running tracedoctor
+After building your firesim bitstream and flashing the board, you need to tell the firesim execution to actually use tracedoctor. For my work, I used the following
+`./FireSim-alveo +permissive +mm_relaxFunctionalModel_0=0 +mm_writeMaxReqs_0=10 +mm_readMaxReqs_0=10 +mm_writeLatency_0=30 +mm_readLatency_0=30 +slotid=af +blkdev0=/cluster/home/amundbk/Benchmarks/Spec2017/spec2017-test.img +tracedoctor-trigger=tracerv +tracedoctor-buffer=256,8 +tracedoctor-worker=filer,file:trace.zst +trace-start=0 +trace-end=-1 +trace-select=1 +tracefile=test.txt +permissive-off /cluster/home/amundbk/Benchmarks/Spec2017/spec2017-test-bin`
+Tracedoctor piggybacks off of tracerv configuration to run when told (tracedoctor-trigger=tracerv). This config sets up a filer (write to file) as a worker, names the file (trace.zst, .zst ensures it is saved in compressed format), says that tracing should start from the beginning (trace-start=0), and that tracing should never terminate (trace-end=-1). The trace-slect=1 argument additionally enables TracerV to run with instruction tracing, which is useful to get the PC of last committed instructions. I tend to enable TracerV whenever I enable TraceDoctor. Not providing a trace-select option should disable trace-select. 
+
+##
